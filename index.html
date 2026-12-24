@@ -612,29 +612,7 @@ async function saveDrawing() {
   alert('Your artwork has been saved to Artist ' + activeProfile + "'s gallery!");
 }
 
-  const file = new File([blob], 'Doodle-Den-' + activeProfile + '.png', {
-    type: 'image/png'
-  });
 
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({
-        files: [file],
-        title: 'My Doodle Den Drawing'
-      });
-      return;
-    } catch (error) {
-      if (error.name === 'AbortError') return;
-    }
-  }
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
 
 selectProfile(activeProfile);
 window.addEventListener('resize', () => {
