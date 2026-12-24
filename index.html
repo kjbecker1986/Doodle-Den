@@ -660,7 +660,7 @@ function createOpenCVColoringPage(sourceCanvas) {
     cv.cvtColor(filtered, gray, cv.COLOR_RGB2GRAY);
 
     blurred = new cv.Mat();
-    cv.GaussianBlur(gray, blurred, new cv.Size(11, 11), 0);
+    cv.GaussianBlur(gray, blurred, new cv.Size(7, 7), 0);
 
     // Create stronger black outlines using adaptive thresholding.
     threshold = new cv.Mat();
@@ -699,7 +699,7 @@ if (detail === 'simple') {
 
     // Close small gaps in the outlines.
     closed = new cv.Mat();
-    kernel = cv.Mat.ones(5, 5, cv.CV_8U);
+    kernel = cv.Mat.ones(3, 3, cv.CV_8U);
 
     cv.morphologyEx(
       cleaned,
