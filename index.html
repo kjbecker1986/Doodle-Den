@@ -268,6 +268,21 @@ button {
     <h2>📸 Make Your Own Coloring Page</h2>
     <p>Choose a picture from your iPad and turn it into a coloring page!</p>
     <input type="file" id="pictureImport" accept="image/*">
+    <div style="margin:15px 0;">
+  <h3>Choose Detail Level</h3>
+
+  <select id="detailLevel" style="
+    padding:12px;
+    border-radius:12px;
+    font-size:16px;
+    width:80%;
+    max-width:300px;
+  ">
+    <option value="simple">Simple</option>
+    <option value="normal" selected>Normal</option>
+    <option value="detailed">Detailed</option>
+  </select>
+</div>
     <button onclick="importPicture()" style="background:#bde8ff;margin-top:12px;">
       Import Picture
     </button>
@@ -428,123 +443,120 @@ function importPicture() {
 
       
      
-      // Convert image to grayscale.
-      const gray = new Float32Array(width * height);
+   
+// Read the selected detail level.
+const detail = document.getElementById('detailLevel').value;
 
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const i = (y * width + x) * 4;
-          gray[y * width + x] =
-            0.299 * pixels[i] +
-            0.587 * pixels[i + 1] +
-            0.114 * pixels[i + 2];
+// Set processing strength for each level.
+let blurAmount;
+let shadeLevels;
+let edgeThreshold;
+
+if (detail === 'simple') {
+  blurAmount = 3;
+  shadeLevels = 4;
+  edgeThreshold = 55;
+} else if (detail === 'detailed') {
+  blurAmount = 1;
+  shadeLevels = 8;
+  edgeThreshold = 35;
+} else {
+  blurAmount = 2;
+  shadeLevels = 6;
+  edgeThreshold = 45;
+}
+
+// Convert the photo to grayscale.
+const gray = new Float32Array(width * height);
+
+for (let p = 0; p < width * height; p++) {
+  const i = p * 4;
+  gray[p] =
+    0.299 * pixels[i] +
+    0.587 * pixels[i + 1] +
+    0.114 * pixels[i + 2];
+}
+
+// Simplify the image by smoothing nearby pixels.
+const smooth = new Float32Array(width * height);
+
+for (let y = 0; y < height; y++) {
+  for (let x = 0; x < width; x++) {
+    let total = 0;
+    let count = 0;
+
+    for (let dy = -blurAmount; dy <= blurAmount; dy++) {
+      for (let dx = -blurAmount; dx <= blurAmount; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+          total += gray[ny * width + nx];
+          count++;
         }
       }
+    }
 
-      // Light smoothing to reduce photographic grain.
-      const smooth = new Float32Array(width * height);
+    smooth[y * width + x] = total / count;
+  }
+}
 
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const p = y * width + x;
+// Group similar shades into larger regions.
+const simplified = new Uint8Array(width * height);
+const shadeStep = 255 / (shadeLevels - 1);
 
-          smooth[p] = (
-            gray[p] * 4 +
-            gray[p - 1] +
-            gray[p + 1] +
-            gray[p - width] +
-            gray[p + width] +
-            gray[p - width - 1] * 0.5 +
-            gray[p - width + 1] * 0.5 +
-            gray[p + width - 1] * 0.5 +
-            gray[p + width + 1] * 0.5
-          ) / 9;
-        }
-      }
+for (let p = 0; p < width * height; p++) {
+  simplified[p] = Math.round(smooth[p] / shadeStep) * shadeStep;
+}
 
-      // Detect important edges.
-      const edges = new Uint8Array(width * height);
+// Find boundaries between simplified regions.
+const outline = new Uint8Array(width * height);
 
-      for (let y = 2; y < height - 2; y++) {
-        for (let x = 2; x < width - 2; x++) {
-          const p = y * width + x;
+for (let y = 1; y < height - 1; y++) {
+  for (let x = 1; x < width - 1; x++) {
+    const p = y * width + x;
 
-          const gx =
-            -smooth[p - width - 1] +
-            smooth[p - width + 1] -
-            2 * smooth[p - 1] +
-            2 * smooth[p + 1] -
-            smooth[p + width - 1] +
-            smooth[p + width + 1];
+    const differenceX = Math.abs(
+      simplified[p + 1] - simplified[p - 1]
+    );
 
-          const gy =
-            -smooth[p - width - 1] -
-            2 * smooth[p - width] -
-            smooth[p - width + 1] +
-            smooth[p + width - 1] +
-            2 * smooth[p + width] +
-            smooth[p + width + 1];
+    const differenceY = Math.abs(
+      simplified[p + width] - simplified[p - width]
+    );
 
-          const strength = Math.sqrt(gx * gx + gy * gy);
+    if (differenceX + differenceY > edgeThreshold) {
+      outline[p] = 1;
+    }
+  }
+}
 
-          if (strength > 85) {
-            edges[p] = 1;
-          }
-        }
-      }
+// Thicken the outlines for easier coloring.
+const thickOutline = new Uint8Array(width * height);
 
-      // Remove isolated dots while preserving connected details.
-      const clean = new Uint8Array(width * height);
+for (let y = 1; y < height - 1; y++) {
+  for (let x = 1; x < width - 1; x++) {
+    const p = y * width + x;
 
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const p = y * width + x;
-          if (!edges[p]) continue;
+    if (outline[p]) {
+      thickOutline[p] = 1;
+      thickOutline[p - 1] = 1;
+      thickOutline[p + 1] = 1;
+      thickOutline[p - width] = 1;
+      thickOutline[p + width] = 1;
+    }
+  }
+}
 
-          let neighbors = 0;
+// Draw the final black-and-white coloring page.
+for (let p = 0; p < width * height; p++) {
+  const value = thickOutline[p] ? 0 : 255;
+  const i = p * 4;
 
-          for (let dy = -1; dy <= 1; dy++) {
-            for (let dx = -1; dx <= 1; dx++) {
-              if (dx === 0 && dy === 0) continue;
-              if (edges[(y + dy) * width + (x + dx)]) {
-                neighbors++;
-              }
-            }
-          }
-
-          if (neighbors >= 2) {
-            clean[p] = 1;
-          }
-        }
-      }
-
-      // Thicken the cleaned lines moderately.
-      const outline = new Uint8Array(width * height);
-
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const p = y * width + x;
-
-          if (clean[p]) {
-            outline[p] = 1;
-            outline[p - 1] = 1;
-            outline[p + 1] = 1;
-            outline[p - width] = 1;
-            outline[p + width] = 1;
-          }
-        }
-      }
-
-      // Draw the final black-and-white coloring page.
-      for (let p = 0; p < width * height; p++) {
-        const value = outline[p] ? 0 : 255;
-        const i = p * 4;
-
-        pixels[i] = value;
-        pixels[i + 1] = value;
-        pixels[i + 2] = value;
-        pixels[i + 3] = 255;
-      }
+  pixels[i] = value;
+  pixels[i + 1] = value;
+  pixels[i + 2] = value;
+  pixels[i + 3] = 255;
+}
 
       ctx.putImageData(imageData, 0, 0);
 
