@@ -452,7 +452,7 @@ function importPicture() {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
       // Try the new OpenCV coloring-page converter.
-      const openCVCanvas = createRegionColoringPage(canvas);
+      const openCVCanvas = createOpenCVColoringPage(canvas);
 
       if (openCVCanvas) {
         const message = document.getElementById('coloringMessage');
