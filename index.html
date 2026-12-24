@@ -830,7 +830,21 @@ function createRegionColoringPage(sourceCanvas) {
     cv.cvtColor(small, lab, cv.COLOR_RGBA2RGB);
     cv.cvtColor(lab, lab, cv.COLOR_RGB2Lab);
 
-    samples = lab.reshape(1, lab.rows * lab.cols);
+    samples = new cv.Mat(
+  lab.rows * lab.cols, 3, cv.CV_32F
+);
+
+for (let y = 0; y < lab.rows; y++) {
+  for (let x = 0; x < lab.cols; x++) {
+    const i = y * lab.cols + x;
+    const pixel = lab.ucharPtr(y, x);
+    const sample = samples.floatPtr(i, 0);
+
+    sample[0] = pixel[0];
+    sample[1] = pixel[1];
+    sample[2] = pixel[2];
+  }
+}
     samples.convertTo(samples, cv.CV_32F);
 
     labels = new cv.Mat();
