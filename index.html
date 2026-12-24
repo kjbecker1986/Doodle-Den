@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#fff4df">
 <title>Doodle Den</title>
 
+<script async src="https://docs.opencv.org/4.10.0/opencv.js"></script>
+
 <style>
 * { box-sizing: border-box; }
 
@@ -347,6 +349,18 @@ button {
 </section>
 
 <script>
+let openCVReady = false;
+
+function checkOpenCV() {
+  if (typeof cv !== 'undefined' && cv.Mat) {
+    openCVReady = true;
+    console.log('OpenCV is ready!');
+  } else {
+    setTimeout(checkOpenCV, 300);
+  }
+}
+
+checkOpenCV();    
 let activeProfile = localStorage.getItem('doodleProfile') || '1';
 
 function selectProfile(id) {
