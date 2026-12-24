@@ -451,6 +451,25 @@ function importPicture() {
 
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
+      // Try the new OpenCV coloring-page converter.
+      const openCVCanvas = createOpenCVColoringPage(canvas);
+
+      if (openCVCanvas) {
+        const message = document.getElementById('coloringMessage');
+        message.style.display = 'block';
+        message.innerHTML =
+          '<h2>🎨 Your OpenCV Coloring Page!</h2>' +
+          '<p>Your picture has been simplified using OpenCV!</p>';
+
+        openCVCanvas.style.cssText =
+          'width:100%;max-width:500px;height:auto;' +
+          'background:white;border:2px solid #333;' +
+          'border-radius:12px;';
+
+        message.appendChild(openCVCanvas);
+        return;
+      }
+
       const width = canvas.width;
       const height = canvas.height;
       const imageData = ctx.getImageData(0, 0, width, height);
@@ -596,6 +615,61 @@ for (let p = 0; p < width * height; p++) {
   };
 
   reader.readAsDataURL(file);
+}
+
+function createOpenCVColoringPage(sourceCanvas) {
+  if (!openCVReady) {
+    alert('OpenCV is still loading. Please try again shortly.');
+    return null;
+  }
+
+  let src, rgb, filtered, gray, blurred, edges, result;
+
+  try {
+    // Read the imported picture.
+    src = cv.imread(sourceCanvas);
+
+    // Convert image to RGB.
+    rgb = new cv.Mat();
+    cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
+
+    // Smooth photographic details while preserving larger shapes.
+    filtered = new cv.Mat();
+    cv.pyrMeanShiftFiltering(rgb, filtered, 15, 30, 1);
+
+    // Convert to grayscale.
+    gray = new cv.Mat();
+    cv.cvtColor(filtered, gray, cv.COLOR_RGB2GRAY);
+
+    // Smooth remaining small details.
+    blurred = new cv.Mat();
+    cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+
+    // Detect the important outlines.
+    edges = new cv.Mat();
+    cv.Canny(blurred, edges, 45, 110);
+
+    // Reverse black and white for a coloring page.
+    result = new cv.Mat();
+    cv.bitwise_not(edges, result);
+
+    // Create the output canvas.
+    const output = document.createElement('canvas');
+    cv.imshow(output, result);
+
+    return output;
+
+  } catch (error) {
+    console.error('OpenCV conversion error:', error);
+    alert('The new coloring converter encountered an error.');
+    return null;
+
+  } finally {
+    [src, rgb, filtered, gray, blurred, edges, result]
+      .forEach(mat => {
+        if (mat) mat.delete();
+      });
+  }
 }
 
 function closeDrawing() {
