@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fff4df">
+<title>Doodle Den</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #fff4df;
+  color: #38415c;
+  text-align: center;
+}
+
+header { padding: 28px 15px 12px; }
+
+h1 {
+  font-size: clamp(38px, 8vw, 64px);
+  margin: 0;
+  color: #7655bd;
+}
+
+.subtitle { font-size: 18px; }
+
+.profiles, .activities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 680px;
+  margin: 20px auto;
+  padding: 0 18px;
+}
+
+button {
+  border: 0;
+  border-radius: 24px;
+  padding: 20px 10px;
+  font-size: 18px;
+  font-weight: 750;
+  color: #38415c;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.profile { background: white; border: 4px solid transparent; }
+.profile.active { border-color: #7655bd; }
+
+.profile span { display: block; font-size: 38px; }
+
+.activity { min-height: 145px; }
+.activity span { display: block; font-size: 45px; margin-bottom: 8px; }
+
+.draw { background: #bde8ff; }
+.coloring { background: #ffd0df; }
+.number { background: #d8f2bc; }
+.artwork { background: #e3d5ff; }
+
+#activityScreen { display: none; padding: 20px; }
+
+.back {
+  background: white;
+  padding: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.panel {
+  background: white;
+  border-radius: 24px;
+  padding: 30px 15px;
+  max-width: 650px;
+  margin: 20px auto;
+}
+
+@media(max-width: 380px) {
+  button { font-size: 15px; }
+}
+</style>
+</head>
+
+<body>
+
+<main id="homeScreen">
+<header>
+  <h1>🎨 Doodle Den</h1>
+  <p class="subtitle">Your very own art studio!</p>
+</header>
+
+<h2>Who's creating today?</h2>
+
+<div class="profiles">
+  <button class="profile active" onclick="selectProfile(1)" id="profile1">
+    <span>🦖</span>Artist 1
+  </button>
+  <button class="profile" onclick="selectProfile(2)" id="profile2">
+    <span>🚀</span>Artist 2
+  </button>
+</div>
+
+<h2>What would you like to do?</h2>
+
+<div class="activities">
+  <button class="activity draw" onclick="openActivity('draw')">
+    <span>🖍️</span>Free Draw
+  </button>
+  <button class="activity coloring" onclick="openActivity('coloring')">
+    <span>🐯</span>Coloring Books
+  </button>
+  <button class="activity number" onclick="openActivity('number')">
+    <span>🔢</span>Color by Number
+  </button>
+  <button class="activity artwork" onclick="openActivity('artwork')">
+    <span>🖼️</span>My Artwork
+  </button>
+</div>
+</main>
+
+<section id="activityScreen">
+  <button class="back" onclick="goHome()">← Back Home</button>
+  <div class="panel">
+    <h1 id="activityTitle">Doodle Den</h1>
+    <p id="activityMessage">Let's create something!</p>
+  </div>
+</section>
+
+<script>
+let activeProfile = localStorage.getItem('doodleProfile') || '1';
+
+function selectProfile(id) {
+  activeProfile = String(id);
+  localStorage.setItem('doodleProfile', activeProfile);
+  document.querySelectorAll('.profile').forEach(p => p.classList.remove('active'));
+  document.getElementById('profile' + id).classList.add('active');
+}
+
+function openActivity(activity) {
+  const titles = {
+    draw: ['Free Draw 🎨', 'Get creative and make a masterpiece!'],
+    coloring: ['Coloring Books 🐯', 'Choose a picture to color!'],
+    number: ['Color by Number 🔢', 'Turn pictures into coloring puzzles!'],
+    artwork: ['My Artwork 🖼️', 'Your saved masterpieces live here!']
+  };
+
+  document.getElementById('activityTitle').textContent = titles[activity][0];
+  document.getElementById('activityMessage').textContent = titles[activity][1];
+  document.getElementById('homeScreen').style.display = 'none';
+  document.getElementById('activityScreen').style.display = 'block';
+  history.replaceState({activity}, '', '#' + activity);
+}
+
+function goHome() {
+  document.getElementById('activityScreen').style.display = 'none';
+  document.getElementById('homeScreen').style.display = 'block';
+  history.replaceState({}, '', location.pathname);
+}
+
+selectProfile(activeProfile);
+</script>
+
+</body>
+</html>
