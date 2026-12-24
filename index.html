@@ -650,8 +650,8 @@ if (detail === 'simple') {
   colorStrength = 20;
   edgeStrength = 20;
 }
-}
-    cv.bilateralFilter(rgb, filtered, filterSize, colorStrength, edgeStrength)
+
+cv.bilateralFilter(rgb, filtered, filterSize, colorStrength, edgeStrength);
 
     // Convert to grayscale.
     gray = new cv.Mat();
