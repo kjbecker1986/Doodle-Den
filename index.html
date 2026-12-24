@@ -830,9 +830,12 @@ try {
 
     // Simplify the colors into broad groups.
     lab = new cv.Mat();
-    stage = 'Converting image colors';
-    cv.cvtColor(lab, lab, cv.COLOR_RGB2Lab);
 
+stage = 'Converting image to RGB';
+cv.cvtColor(small, lab, cv.COLOR_RGBA2RGB);
+
+stage = 'Converting image to Lab';
+cv.cvtColor(lab, lab, cv.COLOR_RGB2Lab);
     samples = new cv.Mat(
   lab.rows * lab.cols, 3, cv.CV_32F
 );
