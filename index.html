@@ -240,7 +240,41 @@ button {
     <p id="activityMessage">Let's create something!</p>
   </div>
 </section>
+<section id="coloringScreen" style="display:none; padding:15px;">
+  <button class="back" onclick="closeColoring()">← Back Home</button>
 
+  <h1>📚 Coloring Books</h1>
+  <p>Choose your next coloring adventure!</p>
+
+  <div class="activities">
+    <button class="activity" style="background:#d8e9ff;" onclick="chooseCategory('Space')">
+      <span>🚀</span>Space Adventures
+    </button>
+
+    <button class="activity" style="background:#ffe1b8;" onclick="chooseCategory('Sports')">
+      <span>🏀</span>Sports
+    </button>
+
+    <button class="activity" style="background:#d8f2bc;" onclick="chooseCategory('Dinosaurs')">
+      <span>🦖</span>Dinosaurs
+    </button>
+
+    <button class="activity" style="background:#ffd0df;" onclick="chooseCategory('Vehicles')">
+      <span>🏎️</span>Vehicles
+    </button>
+  </div>
+
+  <div class="panel">
+    <h2>📸 Make Your Own Coloring Page</h2>
+    <p>Choose a picture from your iPad and turn it into a coloring page!</p>
+    <input type="file" id="pictureImport" accept="image/*">
+    <button onclick="importPicture()" style="background:#bde8ff;margin-top:12px;">
+      Import Picture
+    </button>
+  </div>
+
+  <div id="coloringMessage" class="panel" style="display:none;"></div>
+</section>
 <section id="galleryScreen" style="display:none; padding:15px;">
   <button class="back" onclick="closeGallery()">← Back Home</button>
 
@@ -308,6 +342,11 @@ function selectProfile(id) {
 }
 
 function openActivity(activity) {
+if (activity === 'coloring') {
+  document.getElementById('homeScreen').style.display = 'none';
+  document.getElementById('coloringScreen').style.display = 'block';
+  return;
+}    
   if (activity === 'draw') {
     document.getElementById('homeScreen').style.display = 'none';
     document.getElementById('activityScreen').style.display = 'none';
@@ -335,7 +374,73 @@ function goHome() {
   document.getElementById('activityScreen').style.display = 'none';
   document.getElementById('homeScreen').style.display = 'block';
 }
+function closeColoring() {
+  document.getElementById('coloringScreen').style.display = 'none';
+  document.getElementById('homeScreen').style.display = 'block';
+}
 
+function chooseCategory(category) {
+  const message = document.getElementById('coloringMessage');
+  message.style.display = 'block';
+  message.innerHTML =
+    '<h2>' + category + ' Coloring Pages</h2>' +
+    '<p>Awesome! We will add coloring pages here next!</p>';
+}
+function importPicture() {
+  const input = document.getElementById('pictureImport');
+  const file = input.files[0];
+
+  if (!file) {
+    alert('Please choose a picture first!');
+    return;
+  }
+
+  if (!file.type.startsWith('image/')) {
+    alert('Please choose an image file.');
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    const img = new Image();
+
+    img.onload = function() {
+      const tempCanvas = document.createElement('canvas');
+      const tempCtx = tempCanvas.getContext('2d');
+
+      const maxSize = 1200;
+      const scale = Math.min(
+        1,
+        maxSize / Math.max(img.width, img.height)
+      );
+
+      tempCanvas.width = Math.round(img.width * scale);
+      tempCanvas.height = Math.round(img.height * scale);
+
+      tempCtx.drawImage(
+        img, 0, 0, tempCanvas.width, tempCanvas.height
+      );
+
+      const message = document.getElementById('coloringMessage');
+      message.style.display = 'block';
+      message.innerHTML =
+        '<h2>Picture imported!</h2>' +
+        '<p>Next, we will turn this picture into a coloring page.</p>';
+
+      const preview = document.createElement('img');
+      preview.src = tempCanvas.toDataURL('image/jpeg', 0.85);
+      preview.style.cssText =
+        'width:100%;max-width:400px;border-radius:12px;';
+
+      message.appendChild(preview);
+    };
+
+    img.src = e.target.result;
+  };
+
+  reader.readAsDataURL(file);
+}
 function closeDrawing() {
   document.getElementById('drawScreen').style.display = 'none';
   document.getElementById('homeScreen').style.display = 'block';
