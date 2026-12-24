@@ -823,10 +823,10 @@ try {
     // Work at a smaller size to reduce tiny details.
     small = new cv.Mat();
     cv.resize(
-      src, small,
-      new cv.Size(500, Math.round(500 * src.rows / src.cols)),
-      0, 0, cv.INTER_AREA
-    );
+  src, small,
+  new cv.Size(250, Math.round(250 * src.rows / src.cols)),
+  0, 0, cv.INTER_AREA
+);
 
     // Simplify the colors into broad groups.
     lab = new cv.Mat();
