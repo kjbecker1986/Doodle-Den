@@ -452,7 +452,7 @@ function importPicture() {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
       // Try the new OpenCV coloring-page converter.
-      const openCVCanvas = createOpenCVColoringPage(canvas);
+      const openCVCanvas = createSimpleColoringPage(canvas);
 
       if (openCVCanvas) {
         const message = document.getElementById('coloringMessage');
@@ -737,7 +737,73 @@ if (detail === 'simple') {
     });
   }
 }
+function createSimpleColoringPage(sourceCanvas) {
+  if (!openCVReady) {
+    alert('OpenCV is still loading. Please try again.');
+    return null;
+  }
 
+  let src, gray, smooth, edges, cleaned, closed, thick;
+  let kernel;
+
+  try {
+    src = cv.imread(sourceCanvas);
+
+    gray = new cv.Mat();
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+
+    smooth = new cv.Mat();
+    cv.bilateralFilter(gray, smooth, 9, 75, 75);
+
+    // Soften small photographic details.
+    cv.GaussianBlur(
+      smooth, smooth, new cv.Size(5, 5), 0
+    );
+
+    // Detect the main outlines.
+    edges = new cv.Mat();
+    cv.Canny(smooth, edges, 45, 110);
+
+    // Remove some tiny isolated marks.
+    cleaned = new cv.Mat();
+    kernel = cv.Mat.ones(2, 2, cv.CV_8U);
+
+    cv.morphologyEx(
+      edges, cleaned, cv.MORPH_OPEN, kernel
+    );
+
+    // Connect small breaks in the outlines.
+    closed = new cv.Mat();
+    cv.morphologyEx(
+      cleaned, closed, cv.MORPH_CLOSE, kernel
+    );
+
+    // Strengthen the remaining outlines.
+    thick = new cv.Mat();
+    cv.dilate(closed, thick, kernel);
+
+    // Turn white edges into black lines on white.
+    cv.bitwise_not(thick, thick);
+
+    const output = document.createElement('canvas');
+    cv.imshow(output, thick);
+
+    return output;
+
+  } catch (error) {
+    console.error('New coloring converter error:', error);
+    alert('New converter error: ' + error.message);
+    return null;
+
+  } finally {
+    [
+      src, gray, smooth, edges, cleaned,
+      closed, thick, kernel
+    ].forEach(mat => {
+      if (mat) mat.delete();
+    });
+  }
+}
 
 function closeDrawing() {
   document.getElementById('drawScreen').style.display = 'none';
