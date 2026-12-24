@@ -241,6 +241,26 @@ button {
   </div>
 </section>
 
+<section id="galleryScreen" style="display:none; padding:15px;">
+  <button class="back" onclick="closeGallery()">← Back Home</button>
+
+  <h1>🖼️ My Artwork</h1>
+  <h2 id="galleryArtist">Artist 1's Gallery</h2>
+  <p>All your saved masterpieces!</p>
+
+  <div id="artworkGrid" style="
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
+    gap:15px;
+    max-width:850px;
+    margin:20px auto;
+  "></div>
+
+  <p id="emptyGallery">
+    No artwork saved yet. Go create something!
+  </p>
+</section>
+
 <section id="drawScreen">
   <div class="drawHeader">
     <button class="smallButton" onclick="closeDrawing()">← Home</button>
@@ -295,7 +315,10 @@ function openActivity(activity) {
     requestAnimationFrame(resizeCanvas);
     return;
   }
-
+  if (activity === 'artwork') {
+    openGallery();
+    return;
+  }
   const titles = {
     coloring: ['Coloring Books 🐯', 'Coloring books are coming soon!'],
     number: ['Color by Number 🔢', 'Color by number is coming soon!'],
@@ -316,6 +339,96 @@ function goHome() {
 function closeDrawing() {
   document.getElementById('drawScreen').style.display = 'none';
   document.getElementById('homeScreen').style.display = 'block';
+}
+
+function getArtistArtwork() {
+  return JSON.parse(
+    localStorage.getItem('doodleArtwork-' + activeProfile) || '[]'
+  );
+}
+
+function saveArtistArtwork(artwork) {
+  localStorage.setItem(
+    'doodleArtwork-' + activeProfile,
+    JSON.stringify(artwork)
+  );
+}
+
+function openGallery() {
+  document.getElementById('homeScreen').style.display = 'none';
+  document.getElementById('activityScreen').style.display = 'none';
+  document.getElementById('drawScreen').style.display = 'none';
+  document.getElementById('galleryScreen').style.display = 'block';
+
+  document.getElementById('galleryArtist').textContent =
+    'Artist ' + activeProfile + "'s Gallery";
+
+  renderGallery();
+}
+
+function closeGallery() {
+  document.getElementById('galleryScreen').style.display = 'none';
+  document.getElementById('homeScreen').style.display = 'block';
+}
+
+function renderGallery() {
+  const grid = document.getElementById('artworkGrid');
+  const empty = document.getElementById('emptyGallery');
+  const artwork = getArtistArtwork();
+
+  grid.innerHTML = '';
+  empty.style.display = artwork.length ? 'none' : 'block';
+
+  artwork.forEach(item => {
+    const card = document.createElement('div');
+    card.style.cssText =
+      'background:white;padding:10px;border-radius:16px;';
+
+    const img = document.createElement('img');
+    img.src = item.image;
+    img.style.cssText =
+      'width:100%;aspect-ratio:1;object-fit:contain;background:white;border-radius:10px;';
+
+    const title = document.createElement('p');
+    title.textContent = item.title;
+
+    const open = document.createElement('button');
+    open.textContent = 'Open';
+    open.style.background = '#bde8ff';
+    open.onclick = () => loadArtwork(item.image);
+
+    const remove = document.createElement('button');
+    remove.textContent = 'Delete';
+    remove.style.background = '#ffd0df';
+    remove.style.marginLeft = '5px';
+    remove.onclick = () => {
+      if (!confirm('Delete this artwork?')) return;
+      saveArtistArtwork(getArtistArtwork().filter(a => a.id !== item.id));
+      renderGallery();
+    };
+
+    card.append(img, title, open, remove);
+    grid.appendChild(card);
+  });
+}
+
+function loadArtwork(imageData) {
+  const img = new Image();
+
+  img.onload = () => {
+    document.getElementById('galleryScreen').style.display = 'none';
+    document.getElementById('drawScreen').style.display = 'flex';
+
+    requestAnimationFrame(() => {
+      resizeCanvas();
+      const rect = canvas.getBoundingClientRect();
+      ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      undoStack = [];
+      redoStack = [];
+    });
+  };
+
+  img.src = imageData;
 }
 
 const canvas = document.getElementById('drawingCanvas');
@@ -478,11 +591,26 @@ canvas.addEventListener('pointercancel', stopDrawing);
 canvas.addEventListener('lostpointercapture', stopDrawing);
 
 async function saveDrawing() {
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) {
-    alert('Sorry, we could not save this drawing.');
+  const image = canvas.toDataURL('image/png');
+  const artwork = getArtistArtwork();
+
+  const item = {
+    id: Date.now(),
+    title: 'My Artwork ' + (artwork.length + 1),
+    image: image
+  };
+
+  artwork.unshift(item);
+
+  try {
+    saveArtistArtwork(artwork);
+  } catch (error) {
+    alert('This iPad may be out of storage. Please delete some old artwork and try again.');
     return;
   }
+
+  alert('Your artwork has been saved to Artist ' + activeProfile + "'s gallery!");
+}
 
   const file = new File([blob], 'Doodle-Den-' + activeProfile + '.png', {
     type: 'image/png'
