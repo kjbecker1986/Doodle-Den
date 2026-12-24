@@ -427,13 +427,13 @@ function importPicture() {
       const pixels = imageData.data;
 
       
-      // Convert the image to grayscale.
+     
+      // Convert image to grayscale.
       const gray = new Float32Array(width * height);
 
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const i = (y * width + x) * 4;
-
           gray[y * width + x] =
             0.299 * pixels[i] +
             0.587 * pixels[i + 1] +
@@ -441,24 +441,30 @@ function importPicture() {
         }
       }
 
-      // Smooth the image to remove tiny details and speckles.
+      // Light smoothing to reduce photographic grain.
       const smooth = new Float32Array(width * height);
 
-      for (let y = 2; y < height - 2; y++) {
-        for (let x = 2; x < width - 2; x++) {
-          let total = 0;
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const p = y * width + x;
 
-          for (let dy = -2; dy <= 2; dy++) {
-            for (let dx = -2; dx <= 2; dx++) {
-              total += gray[(y + dy) * width + (x + dx)];
-            }
-          }
-
-          smooth[y * width + x] = total / 25;
+          smooth[p] = (
+            gray[p] * 4 +
+            gray[p - 1] +
+            gray[p + 1] +
+            gray[p - width] +
+            gray[p + width] +
+            gray[p - width - 1] * 0.5 +
+            gray[p - width + 1] * 0.5 +
+            gray[p + width - 1] * 0.5 +
+            gray[p + width + 1] * 0.5
+          ) / 9;
         }
       }
 
-      // Detect stronger, cleaner edges.
+      // Detect important edges.
+      const edges = new Uint8Array(width * height);
+
       for (let y = 2; y < height - 2; y++) {
         for (let x = 2; x < width - 2; x++) {
           const p = y * width + x;
@@ -479,37 +485,57 @@ function importPicture() {
             2 * smooth[p + width] +
             smooth[p + width + 1];
 
-          const edge = Math.sqrt(gx * gx + gy * gy);
+          const strength = Math.sqrt(gx * gx + gy * gy);
 
-          const i = p * 4;
-
-          // Ignore weak details and keep stronger outlines.
-          const value = edge > 150 ? 0 : 255;
-
-          pixels[i] = value;
-          pixels[i + 1] = value;
-          pixels[i + 2] = value;
-          pixels[i + 3] = 255;
+          if (strength > 85) {
+            edges[p] = 1;
+          }
         }
       }
 
-      // Make outlines thicker.
+      // Remove isolated dots while preserving connected details.
+      const clean = new Uint8Array(width * height);
+
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const p = y * width + x;
+          if (!edges[p]) continue;
+
+          let neighbors = 0;
+
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              if (edges[(y + dy) * width + (x + dx)]) {
+                neighbors++;
+              }
+            }
+          }
+
+          if (neighbors >= 2) {
+            clean[p] = 1;
+          }
+        }
+      }
+
+      // Thicken the cleaned lines moderately.
       const outline = new Uint8Array(width * height);
 
       for (let y = 1; y < height - 1; y++) {
         for (let x = 1; x < width - 1; x++) {
           const p = y * width + x;
 
-          if (pixels[p * 4] === 0) {
-            for (let dy = -1; dy <= 1; dy++) {
-              for (let dx = -1; dx <= 1; dx++) {
-                outline[(y + dy) * width + (x + dx)] = 1;
-              }
-            }
+          if (clean[p]) {
+            outline[p] = 1;
+            outline[p - 1] = 1;
+            outline[p + 1] = 1;
+            outline[p - width] = 1;
+            outline[p + width] = 1;
           }
         }
       }
 
+      // Draw the final black-and-white coloring page.
       for (let p = 0; p < width * height; p++) {
         const value = outline[p] ? 0 : 255;
         const i = p * 4;
@@ -521,6 +547,7 @@ function importPicture() {
       }
 
       ctx.putImageData(imageData, 0, 0);
+
 
 
       const message = document.getElementById('coloringMessage');
