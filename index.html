@@ -660,21 +660,21 @@ function createOpenCVColoringPage(sourceCanvas) {
     cv.cvtColor(filtered, gray, cv.COLOR_RGB2GRAY);
 
     blurred = new cv.Mat();
-    cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+    cv.GaussianBlur(gray, blurred, new cv.Size(11, 11), 0);
 
     // Create stronger black outlines using adaptive thresholding.
     threshold = new cv.Mat();
 
-    let blockSize = 21;
-    let constant = 8;
+    let blockSize = 41;
+let constant = 15;
 
-    if (detail === 'simple') {
-      blockSize = 31;
-      constant = 12;
-    } else if (detail === 'detailed') {
-      blockSize = 15;
-      constant = 5;
-    }
+if (detail === 'simple') {
+  blockSize = 51;
+  constant = 20;
+} else if (detail === 'detailed') {
+  blockSize = 31;
+  constant = 10;
+}
 
     cv.adaptiveThreshold(
       blurred,
@@ -688,7 +688,7 @@ function createOpenCVColoringPage(sourceCanvas) {
 
     // Remove isolated specks.
     cleaned = new cv.Mat();
-    let smallKernel = cv.Mat.ones(2, 2, cv.CV_8U);
+    let smallKernel = cv.Mat.ones(3, 3, cv.CV_8U);
     cv.morphologyEx(
       threshold,
       cleaned,
@@ -699,7 +699,7 @@ function createOpenCVColoringPage(sourceCanvas) {
 
     // Close small gaps in the outlines.
     closed = new cv.Mat();
-    kernel = cv.Mat.ones(3, 3, cv.CV_8U);
+    kernel = cv.Mat.ones(5, 5, cv.CV_8U);
 
     cv.morphologyEx(
       cleaned,
