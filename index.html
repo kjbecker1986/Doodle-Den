@@ -635,7 +635,22 @@ function createOpenCVColoringPage(sourceCanvas) {
 
     // Smooth photographic details while preserving larger shapes.
     filtered = new cv.Mat();
-    cv.bilateralFilter(rgb, filtered, 9, 60, 60);
+    const detail = document.getElementById('detailLevel').value;
+
+let filterSize = 9;
+let colorStrength = 60;
+let edgeStrength = 60;
+
+if (detail === 'simple') {
+  filterSize = 15;
+  colorStrength = 100;
+  edgeStrength = 100;
+} else if (detail === 'detailed') {
+  filterSize = 5;
+  colorStrength = 30;
+  edgeStrength = 30;
+}
+    cv.bilateralFilter(rgb, filtered, filterSize, colorStrength, edgeStrength)
 
     // Convert to grayscale.
     gray = new cv.Mat();
