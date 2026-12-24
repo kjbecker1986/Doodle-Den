@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#fff4df">
 <title>Doodle Den</title>
 
@@ -18,10 +18,10 @@ body {
   text-align: center;
 }
 
-header { padding: 28px 15px 12px; }
+header { padding: 22px 12px 8px; }
 
 h1 {
-  font-size: clamp(38px, 8vw, 64px);
+  font-size: clamp(36px, 8vw, 58px);
   margin: 0;
   color: #7655bd;
 }
@@ -31,17 +31,17 @@ h1 {
 .profiles, .activities {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
   max-width: 680px;
-  margin: 20px auto;
-  padding: 0 18px;
+  margin: 18px auto;
+  padding: 0 14px;
 }
 
 button {
   border: 0;
-  border-radius: 24px;
-  padding: 20px 10px;
-  font-size: 18px;
+  border-radius: 20px;
+  padding: 16px 10px;
+  font-size: 17px;
   font-weight: 750;
   color: #38415c;
   cursor: pointer;
@@ -50,35 +50,148 @@ button {
 
 .profile { background: white; border: 4px solid transparent; }
 .profile.active { border-color: #7655bd; }
+.profile span { display: block; font-size: 34px; }
 
-.profile span { display: block; font-size: 38px; }
-
-.activity { min-height: 145px; }
-.activity span { display: block; font-size: 45px; margin-bottom: 8px; }
+.activity { min-height: 125px; }
+.activity span { display: block; font-size: 42px; margin-bottom: 6px; }
 
 .draw { background: #bde8ff; }
 .coloring { background: #ffd0df; }
 .number { background: #d8f2bc; }
 .artwork { background: #e3d5ff; }
 
-#activityScreen { display: none; padding: 20px; }
+#activityScreen { display: none; padding: 12px; }
 
 .back {
   background: white;
-  padding: 12px 24px;
-  margin-bottom: 20px;
+  padding: 11px 20px;
+  margin-bottom: 12px;
 }
 
 .panel {
   background: white;
-  border-radius: 24px;
-  padding: 30px 15px;
+  border-radius: 22px;
+  padding: 24px 12px;
   max-width: 650px;
-  margin: 20px auto;
+  margin: 15px auto;
+}
+
+/* DRAWING STUDIO */
+
+#drawScreen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #f4f0ff;
+  z-index: 10;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.drawHeader {
+  background: white;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.drawHeader h2 {
+  margin: 0;
+  color: #7655bd;
+  font-size: 21px;
+}
+
+.smallButton {
+  padding: 10px 13px;
+  background: #eee8ff;
+  font-size: 14px;
+}
+
+.toolbar {
+  background: white;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+}
+
+.tool {
+  background: #f0edfa;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.tool.active {
+  background: #7655bd;
+  color: white;
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 8px;
+  background: white;
+}
+
+.color {
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #ddd;
+}
+
+.color.active {
+  outline: 3px solid #7655bd;
+  outline-offset: 2px;
+}
+
+.sizeRow {
+  background: white;
+  padding: 5px 12px 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+#brushSize { width: 150px; }
+
+.canvasArea {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  display: flex;
+}
+
+#drawingCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: white;
+  border-radius: 12px;
+  touch-action: none;
+  box-shadow: 0 2px 8px #00000018;
+}
+
+.footer {
+  background: white;
+  padding: 8px;
+  font-size: 12px;
+  color: #777;
 }
 
 @media(max-width: 380px) {
-  button { font-size: 15px; }
+  button { font-size: 14px; }
+  .tool { padding: 9px; }
 }
 </style>
 </head>
@@ -128,6 +241,42 @@ button {
   </div>
 </section>
 
+<section id="drawScreen">
+  <div class="drawHeader">
+    <button class="smallButton" onclick="closeDrawing()">← Home</button>
+    <h2>🎨 Free Draw</h2>
+    <button class="smallButton" onclick="saveDrawing()">💾 Save</button>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool active" data-tool="pencil" onclick="chooseTool('pencil')">✏️ Pencil</button>
+    <button class="tool" data-tool="marker" onclick="chooseTool('marker')">🖊️ Marker</button>
+    <button class="tool" data-tool="crayon" onclick="chooseTool('crayon')">🖍️ Crayon</button>
+    <button class="tool" data-tool="brush" onclick="chooseTool('brush')">🖌️ Paint</button>
+    <button class="tool" data-tool="eraser" onclick="chooseTool('eraser')">🧽 Eraser</button>
+  </div>
+
+  <div class="colors" id="colors"></div>
+
+  <div class="sizeRow">
+    <span>Brush size</span>
+    <input id="brushSize" type="range" min="2" max="45" value="8">
+    <span id="sizeValue">8</span>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool" onclick="undo()">↶ Undo</button>
+    <button class="tool" onclick="redo()">↷ Redo</button>
+    <button class="tool" onclick="clearCanvas()">🗑️ Clear</button>
+  </div>
+
+  <div class="canvasArea">
+    <canvas id="drawingCanvas"></canvas>
+  </div>
+
+  <div class="footer">Made with imagination at Doodle Den! ✨</div>
+</section>
+
 <script>
 let activeProfile = localStorage.getItem('doodleProfile') || '1';
 
@@ -139,27 +288,232 @@ function selectProfile(id) {
 }
 
 function openActivity(activity) {
+  if (activity === 'draw') {
+    document.getElementById('homeScreen').style.display = 'none';
+    document.getElementById('activityScreen').style.display = 'none';
+    document.getElementById('drawScreen').style.display = 'flex';
+    requestAnimationFrame(resizeCanvas);
+    return;
+  }
+
   const titles = {
-    draw: ['Free Draw 🎨', 'Get creative and make a masterpiece!'],
-    coloring: ['Coloring Books 🐯', 'Choose a picture to color!'],
-    number: ['Color by Number 🔢', 'Turn pictures into coloring puzzles!'],
-    artwork: ['My Artwork 🖼️', 'Your saved masterpieces live here!']
+    coloring: ['Coloring Books 🐯', 'Coloring books are coming soon!'],
+    number: ['Color by Number 🔢', 'Color by number is coming soon!'],
+    artwork: ['My Artwork 🖼️', 'Your artwork gallery is coming soon!']
   };
 
   document.getElementById('activityTitle').textContent = titles[activity][0];
   document.getElementById('activityMessage').textContent = titles[activity][1];
   document.getElementById('homeScreen').style.display = 'none';
   document.getElementById('activityScreen').style.display = 'block';
-  history.replaceState({activity}, '', '#' + activity);
 }
 
 function goHome() {
   document.getElementById('activityScreen').style.display = 'none';
   document.getElementById('homeScreen').style.display = 'block';
-  history.replaceState({}, '', location.pathname);
+}
+
+function closeDrawing() {
+  document.getElementById('drawScreen').style.display = 'none';
+  document.getElementById('homeScreen').style.display = 'block';
+}
+
+const canvas = document.getElementById('drawingCanvas');
+const ctx = canvas.getContext('2d');
+
+let currentColor = '#222222';
+let currentTool = 'pencil';
+let drawing = false;
+let lastPoint = null;
+let undoStack = [];
+let redoStack = [];
+
+const palette = [
+  '#222222','#ffffff','#ef4444','#f97316','#facc15',
+  '#84cc16','#22c55e','#14b8a6','#06b6d4','#3b82f6',
+  '#6366f1','#8b5cf6','#d946ef','#ec4899','#a16207',
+  '#78350f','#94a3b8','#fda4af','#fdba74','#fde68a',
+  '#bef264','#86efac','#99f6e4','#93c5fd','#c4b5fd'
+];
+
+const colorBox = document.getElementById('colors');
+
+palette.forEach((color, index) => {
+  const button = document.createElement('button');
+  button.className = 'color' + (index === 0 ? ' active' : '');
+  button.style.background = color;
+  button.setAttribute('aria-label', 'Color ' + color);
+  button.onclick = () => {
+    currentColor = color;
+    document.querySelectorAll('.color').forEach(b => b.classList.remove('active'));
+    button.classList.add('active');
+  };
+  colorBox.appendChild(button);
+});
+
+function chooseTool(tool) {
+  currentTool = tool;
+  document.querySelectorAll('.tool[data-tool]').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-tool="' + tool + '"]').classList.add('active');
+}
+
+document.getElementById('brushSize').addEventListener('input', e => {
+  document.getElementById('sizeValue').textContent = e.target.value;
+});
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  const old = document.createElement('canvas');
+  old.width = canvas.width;
+  old.height = canvas.height;
+  old.getContext('2d').drawImage(canvas, 0, 0);
+
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * ratio);
+  canvas.height = Math.round(rect.height * ratio);
+
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+
+  if (old.width && old.height) {
+    ctx.drawImage(old, 0, 0, old.width, old.height,
+      0, 0, rect.width, rect.height);
+  }
+}
+
+function saveSnapshot() {
+  undoStack.push(canvas.toDataURL('image/png'));
+  if (undoStack.length > 12) undoStack.shift();
+  redoStack = [];
+}
+
+function restoreSnapshot(data) {
+  const img = new Image();
+  img.onload = () => {
+    const rect = canvas.getBoundingClientRect();
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.drawImage(img, 0, 0, rect.width, rect.height);
+  };
+  img.src = data;
+}
+
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(canvas.toDataURL('image/png'));
+  restoreSnapshot(undoStack.pop());
+}
+
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(canvas.toDataURL('image/png'));
+  restoreSnapshot(redoStack.pop());
+}
+
+function clearCanvas() {
+  if (!confirm('Clear your whole drawing?')) return;
+  saveSnapshot();
+  const rect = canvas.getBoundingClientRect();
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+}
+
+function getPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  saveSnapshot();
+  drawing = true;
+  lastPoint = getPoint(e);
+  ctx.beginPath();
+  ctx.moveTo(lastPoint.x, lastPoint.y);
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  e.preventDefault();
+
+  const point = getPoint(e);
+  const size = Number(document.getElementById('brushSize').value);
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = currentTool === 'eraser' ? 'white' : currentColor;
+
+  if (currentTool === 'marker') {
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = size * 2.5;
+  } else if (currentTool === 'brush') {
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = size * 2;
+  } else if (currentTool === 'crayon') {
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = size * 1.5;
+  } else {
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = currentTool === 'eraser' ? size * 2 : size;
+  }
+
+  ctx.lineTo(point.x, point.y);
+  ctx.stroke();
+  lastPoint = point;
+});
+
+function stopDrawing() {
+  if (!drawing) return;
+  drawing = false;
+  ctx.globalAlpha = 1;
+  ctx.closePath();
+}
+
+canvas.addEventListener('pointerup', stopDrawing);
+canvas.addEventListener('pointercancel', stopDrawing);
+canvas.addEventListener('lostpointercapture', stopDrawing);
+
+async function saveDrawing() {
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) {
+    alert('Sorry, we could not save this drawing.');
+    return;
+  }
+
+  const file = new File([blob], 'Doodle-Den-' + activeProfile + '.png', {
+    type: 'image/png'
+  });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: 'My Doodle Den Drawing'
+      });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 
 selectProfile(activeProfile);
+window.addEventListener('resize', () => {
+  if (document.getElementById('drawScreen').style.display === 'flex') {
+    resizeCanvas();
+  }
+});
 </script>
 
 </body>
