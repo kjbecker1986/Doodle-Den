@@ -814,8 +814,11 @@ function createRegionColoringPage(sourceCanvas) {
   let src, small, lab, samples, labels, centers;
   let gray, edges, result, kernel;
 
-  try {
-    src = cv.imread(sourceCanvas);
+  let stage = 'Starting';
+
+try {
+  stage = 'Reading image';
+  src = cv.imread(sourceCanvas);
 
     // Work at a smaller size to reduce tiny details.
     small = new cv.Mat();
@@ -827,7 +830,7 @@ function createRegionColoringPage(sourceCanvas) {
 
     // Simplify the colors into broad groups.
     lab = new cv.Mat();
-    cv.cvtColor(small, lab, cv.COLOR_RGBA2RGB);
+    stage = 'Converting image colors';
     cv.cvtColor(lab, lab, cv.COLOR_RGB2Lab);
 
     samples = new cv.Mat(
@@ -854,7 +857,7 @@ for (let y = 0; y < lab.rows; y++) {
       cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER,
       10, 1.0
     );
-
+stage = 'Grouping image colors';
     cv.kmeans(
       samples, 6, labels, criteria, 2,
       cv.KMEANS_PP_CENTERS, centers
@@ -903,7 +906,7 @@ for (let y = 0; y < lab.rows; y++) {
 
   } catch (error) {
     console.error('Region converter error:', error);
-    alert('Region converter error: ' + String(error));
+    alert('Region converter error at ' + stage + ': ' + String(error));
     return null;
 
   } finally {
