@@ -643,12 +643,13 @@ let edgeStrength = 60;
 
 if (detail === 'simple') {
   filterSize = 15;
-  colorStrength = 100;
-  edgeStrength = 100;
+  colorStrength = 150;
+  edgeStrength = 150;
 } else if (detail === 'detailed') {
   filterSize = 5;
-  colorStrength = 30;
-  edgeStrength = 30;
+  colorStrength = 20;
+  edgeStrength = 20;
+}
 }
     cv.bilateralFilter(rgb, filtered, filterSize, colorStrength, edgeStrength)
 
