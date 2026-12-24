@@ -903,7 +903,7 @@ for (let y = 0; y < lab.rows; y++) {
 
   } catch (error) {
     console.error('Region converter error:', error);
-    alert('Region converter error: ' + error.message);
+    alert('Region converter error: ' + String(error));
     return null;
 
   } finally {
