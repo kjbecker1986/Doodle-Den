@@ -635,7 +635,7 @@ function createOpenCVColoringPage(sourceCanvas) {
 
     // Smooth photographic details while preserving larger shapes.
     filtered = new cv.Mat();
-    cv.pyrMeanShiftFiltering(rgb, filtered, 15, 30, 1);
+    cv.bilateralFilter(rgb, filtered, 9, 60, 60);
 
     // Convert to grayscale.
     gray = new cv.Mat();
