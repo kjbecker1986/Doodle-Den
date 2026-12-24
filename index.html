@@ -661,6 +661,7 @@ function createOpenCVColoringPage(sourceCanvas) {
 
   } catch (error) {
     console.error('OpenCV conversion error:', error);
+    alert('OpenCV error: ' + error.message);
     alert('The new coloring converter encountered an error.');
     return null;
 
