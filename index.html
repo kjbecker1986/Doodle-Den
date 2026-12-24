@@ -617,59 +617,107 @@ for (let p = 0; p < width * height; p++) {
   reader.readAsDataURL(file);
 }
 
+
 function createOpenCVColoringPage(sourceCanvas) {
   if (!openCVReady) {
     alert('OpenCV is still loading. Please try again shortly.');
     return null;
   }
 
-  let src, rgb, filtered, gray, blurred, edges, result;
+  let src, rgb, filtered, gray, blurred, threshold;
+  let cleaned, closed, result, kernel;
 
   try {
-    // Read the imported picture.
     src = cv.imread(sourceCanvas);
 
-    // Convert image to RGB.
     rgb = new cv.Mat();
     cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
 
-    // Smooth photographic details while preserving larger shapes.
+    // Simplify photographic textures.
     filtered = new cv.Mat();
     const detail = document.getElementById('detailLevel').value;
 
-let filterSize = 9;
-let colorStrength = 60;
-let edgeStrength = 60;
+    let filterSize = 9;
+    let colorStrength = 60;
+    let edgeStrength = 60;
 
-if (detail === 'simple') {
-  filterSize = 15;
-  colorStrength = 150;
-  edgeStrength = 150;
-} else if (detail === 'detailed') {
-  filterSize = 5;
-  colorStrength = 20;
-  edgeStrength = 20;
-}
+    if (detail === 'simple') {
+      filterSize = 15;
+      colorStrength = 100;
+      edgeStrength = 100;
+    } else if (detail === 'detailed') {
+      filterSize = 5;
+      colorStrength = 35;
+      edgeStrength = 35;
+    }
 
-cv.bilateralFilter(rgb, filtered, filterSize, colorStrength, edgeStrength);
+    cv.bilateralFilter(
+      rgb, filtered, filterSize, colorStrength, edgeStrength
+    );
 
-    // Convert to grayscale.
+    // Convert to grayscale and soften tiny details.
     gray = new cv.Mat();
     cv.cvtColor(filtered, gray, cv.COLOR_RGB2GRAY);
 
-    // Smooth remaining small details.
     blurred = new cv.Mat();
     cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
 
-    // Detect the important outlines.
-    edges = new cv.Mat();
-    cv.Canny(blurred, edges, 45, 110);
+    // Create stronger black outlines using adaptive thresholding.
+    threshold = new cv.Mat();
 
-    // Reverse black and white for a coloring page.
+    let blockSize = 21;
+    let constant = 8;
+
+    if (detail === 'simple') {
+      blockSize = 31;
+      constant = 12;
+    } else if (detail === 'detailed') {
+      blockSize = 15;
+      constant = 5;
+    }
+
+    cv.adaptiveThreshold(
+      blurred,
+      threshold,
+      255,
+      cv.ADAPTIVE_THRESH_GAUSSIAN_C,
+      cv.THRESH_BINARY,
+      blockSize,
+      constant
+    );
+
+    // Remove isolated specks.
+    cleaned = new cv.Mat();
+    let smallKernel = cv.Mat.ones(2, 2, cv.CV_8U);
+    cv.morphologyEx(
+      threshold,
+      cleaned,
+      cv.MORPH_OPEN,
+      smallKernel
+    );
+    smallKernel.delete();
+
+    // Close small gaps in the outlines.
+    closed = new cv.Mat();
+    kernel = cv.Mat.ones(3, 3, cv.CV_8U);
+
+    cv.morphologyEx(
+      cleaned,
+      closed,
+      cv.MORPH_CLOSE,
+      kernel
+    );
+
+    // Slightly strengthen the outlines.
     result = new cv.Mat();
-    cv.bitwise_not(edges, result);
+    cv.dilate(
+      closed,
+      result,
+      kernel,
+      new cv.Point(-1, -1),
+      1
+    );
 
-    // Create the output canvas.
     const output = document.createElement('canvas');
     cv.imshow(output, result);
 
@@ -678,16 +726,18 @@ cv.bilateralFilter(rgb, filtered, filterSize, colorStrength, edgeStrength);
   } catch (error) {
     console.error('OpenCV conversion error:', error);
     alert('OpenCV error: ' + error.message);
-    alert('The new coloring converter encountered an error.');
     return null;
 
   } finally {
-    [src, rgb, filtered, gray, blurred, edges, result]
-      .forEach(mat => {
-        if (mat) mat.delete();
-      });
+    [
+      src, rgb, filtered, gray, blurred, threshold,
+      cleaned, closed, result, kernel
+    ].forEach(mat => {
+      if (mat) mat.delete();
+    });
   }
 }
+
 
 function closeDrawing() {
   document.getElementById('drawScreen').style.display = 'none';
