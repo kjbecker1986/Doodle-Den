@@ -350,19 +350,12 @@ button {
 
 <script>
 let openCVReady = false;
-window.addEventListener('load', function() {
-  setTimeout(function() {
-    if (!openCVReady) {
-      alert('OpenCV has not loaded yet. Check your internet connection.');
-    }
-  }, 5000);
-});
+
 
 function checkOpenCV() {
   if (typeof cv !== 'undefined' && cv.Mat) {
     openCVReady = true;
     console.log('OpenCV is ready!');
-    alert('OpenCV is loaded and ready!');
   } else {
     setTimeout(checkOpenCV, 300);
   }
