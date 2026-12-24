@@ -386,6 +386,7 @@ function chooseCategory(category) {
     '<h2>' + category + ' Coloring Pages</h2>' +
     '<p>Awesome! We will add coloring pages here next!</p>';
 }
+
 function importPicture() {
   const input = document.getElementById('pictureImport');
   const file = input.files[0];
@@ -406,8 +407,8 @@ function importPicture() {
     const img = new Image();
 
     img.onload = function() {
-      const tempCanvas = document.createElement('canvas');
-      const tempCtx = tempCanvas.getContext('2d');
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
 
       const maxSize = 1200;
       const scale = Math.min(
@@ -415,25 +416,78 @@ function importPicture() {
         maxSize / Math.max(img.width, img.height)
       );
 
-      tempCanvas.width = Math.round(img.width * scale);
-      tempCanvas.height = Math.round(img.height * scale);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
 
-      tempCtx.drawImage(
-        img, 0, 0, tempCanvas.width, tempCanvas.height
-      );
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const width = canvas.width;
+      const height = canvas.height;
+      const imageData = ctx.getImageData(0, 0, width, height);
+      const pixels = imageData.data;
+
+      const gray = new Float32Array(width * height);
+
+      // Convert the picture to grayscale.
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+
+          gray[y * width + x] =
+            0.299 * pixels[i] +
+            0.587 * pixels[i + 1] +
+            0.114 * pixels[i + 2];
+        }
+      }
+
+      // Find edges and turn them into black outlines.
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const p = y * width + x;
+
+          const gx =
+            -gray[p - width - 1] +
+            gray[p - width + 1] -
+            2 * gray[p - 1] +
+            2 * gray[p + 1] -
+            gray[p + width - 1] +
+            gray[p + width + 1];
+
+          const gy =
+            -gray[p - width - 1] -
+            2 * gray[p - width] -
+            gray[p - width + 1] +
+            gray[p + width - 1] +
+            2 * gray[p + width] +
+            gray[p + width + 1];
+
+          const edge = Math.sqrt(gx * gx + gy * gy);
+          const i = p * 4;
+
+          const value = edge > 100 ? 0 : 255;
+
+          pixels[i] = value;
+          pixels[i + 1] = value;
+          pixels[i + 2] = value;
+          pixels[i + 3] = 255;
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
 
       const message = document.getElementById('coloringMessage');
       message.style.display = 'block';
       message.innerHTML =
-        '<h2>Picture imported!</h2>' +
-        '<p>Next, we will turn this picture into a coloring page.</p>';
+        '<h2>🎨 Your Coloring Page!</h2>' +
+        '<p>Your picture has been turned into black outlines. ' +
+        'Next we will make it ready for coloring!</p>';
 
-      const preview = document.createElement('img');
-      preview.src = tempCanvas.toDataURL('image/jpeg', 0.85);
-      preview.style.cssText =
-        'width:100%;max-width:400px;border-radius:12px;';
+      canvas.style.cssText =
+        'width:100%;max-width:500px;height:auto;' +
+        'background:white;border:2px solid #333;' +
+        'border-radius:12px;';
 
-      message.appendChild(preview);
+      message.appendChild(canvas);
     };
 
     img.src = e.target.result;
@@ -441,6 +495,7 @@ function importPicture() {
 
   reader.readAsDataURL(file);
 }
+
 function closeDrawing() {
   document.getElementById('drawScreen').style.display = 'none';
   document.getElementById('homeScreen').style.display = 'block';
