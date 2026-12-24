@@ -452,7 +452,7 @@ function importPicture() {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
       // Try the new OpenCV coloring-page converter.
-      const openCVCanvas = createOpenCVColoringPage(canvas);
+      const openCVCanvas = createRegionColoringPage(canvas);
 
       if (openCVCanvas) {
         const message = document.getElementById('coloringMessage');
@@ -799,6 +799,103 @@ function createSimpleColoringPage(sourceCanvas) {
     [
       src, gray, smooth, edges, cleaned,
       closed, thick, kernel
+    ].forEach(mat => {
+      if (mat) mat.delete();
+    });
+  }
+}
+
+function createRegionColoringPage(sourceCanvas) {
+  if (!openCVReady) {
+    alert('OpenCV is still loading. Please try again.');
+    return null;
+  }
+
+  let src, small, lab, samples, labels, centers;
+  let gray, edges, result, kernel;
+
+  try {
+    src = cv.imread(sourceCanvas);
+
+    // Work at a smaller size to reduce tiny details.
+    small = new cv.Mat();
+    cv.resize(
+      src, small,
+      new cv.Size(500, Math.round(500 * src.rows / src.cols)),
+      0, 0, cv.INTER_AREA
+    );
+
+    // Simplify the colors into broad groups.
+    lab = new cv.Mat();
+    cv.cvtColor(small, lab, cv.COLOR_RGBA2RGB);
+    cv.cvtColor(lab, lab, cv.COLOR_RGB2Lab);
+
+    samples = lab.reshape(1, lab.rows * lab.cols);
+    samples.convertTo(samples, cv.CV_32F);
+
+    labels = new cv.Mat();
+    centers = new cv.Mat();
+
+    const criteria = new cv.TermCriteria(
+      cv.TermCriteria_EPS + cv.TermCriteria_MAX_ITER,
+      10, 1.0
+    );
+
+    cv.kmeans(
+      samples, 6, labels, criteria, 2,
+      cv.KMEANS_PP_CENTERS, centers
+    );
+
+    // Rebuild a simplified image from the color groups.
+    let grouped = new cv.Mat(
+      lab.rows, lab.cols, cv.CV_8UC3
+    );
+
+    for (let i = 0; i < labels.rows; i++) {
+      const cluster = labels.intAt(i, 0);
+      const y = Math.floor(i / lab.cols);
+      const x = i % lab.cols;
+
+      for (let c = 0; c < 3; c++) {
+        grouped.ucharPtr(y, x)[c] =
+          Math.round(centers.floatAt(cluster, c));
+      }
+    }
+
+    gray = new cv.Mat();
+    cv.cvtColor(grouped, gray, cv.COLOR_Lab2RGB);
+    cv.cvtColor(gray, gray, cv.COLOR_RGB2GRAY);
+
+    // Extract boundaries between the simplified regions.
+    edges = new cv.Mat();
+    cv.Canny(gray, edges, 20, 60);
+
+    kernel = cv.Mat.ones(3, 3, cv.CV_8U);
+
+    result = new cv.Mat();
+    cv.morphologyEx(
+      edges, result, cv.MORPH_CLOSE, kernel
+    );
+
+    cv.dilate(result, result, kernel);
+
+    // Black outlines on white.
+    cv.bitwise_not(result, result);
+
+    const output = document.createElement('canvas');
+    cv.imshow(output, result);
+
+    return output;
+
+  } catch (error) {
+    console.error('Region converter error:', error);
+    alert('Region converter error: ' + error.message);
+    return null;
+
+  } finally {
+    [
+      src, small, lab, samples, labels, centers,
+      gray, edges, result, kernel
     ].forEach(mat => {
       if (mat) mat.delete();
     });
