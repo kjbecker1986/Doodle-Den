@@ -209,6 +209,23 @@ button {
   button { font-size: 14px; }
   .tool { padding: 9px; }
 }
+.canvasArea {
+  position: relative;
+}
+
+#canvasBackground {
+  position: absolute;
+  inset: 8px;
+  background: white;
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+#drawingCanvas {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
 </style>
 </head>
 
@@ -339,6 +356,7 @@ button {
     <button class="tool" data-tool="crayon" onclick="chooseTool('crayon')">🖍️ Crayon</button>
     <button class="tool" data-tool="brush" onclick="chooseTool('brush')">🖌️ Paint</button>
     <button class="tool" data-tool="eraser" onclick="chooseTool('eraser')">🧽 Eraser</button>
+    <button class="tool" data-tool="bucket" onclick="chooseTool('bucket')">🪣 Bucket</button>
   </div>
 
   <div class="colors" id="colors"></div>
@@ -356,6 +374,7 @@ button {
   </div>
 
   <div class="canvasArea">
+    <div id="canvasBackground"></div>
     <canvas id="drawingCanvas"></canvas>
   </div>
 
@@ -1035,6 +1054,7 @@ const canvas = document.getElementById('drawingCanvas');
 const ctx = canvas.getContext('2d');
 
 let currentColor = '#222222';
+let currentBackground = '#ffffff';
 let currentTool = 'pencil';
 let drawing = false;
 let lastPoint = null;
@@ -1066,8 +1086,18 @@ palette.forEach((color, index) => {
 
 function chooseTool(tool) {
   currentTool = tool;
+
   document.querySelectorAll('.tool[data-tool]').forEach(b => b.classList.remove('active'));
+
   document.querySelector('[data-tool="' + tool + '"]').classList.add('active');
+}
+
+function fillBackground() {
+  saveSnapshot();
+
+  currentBackground = currentColor;
+
+  document.getElementById('canvasBackground').style.backgroundColor = currentBackground;
 }
 
 document.getElementById('brushSize').addEventListener('input', e => {
@@ -1088,8 +1118,7 @@ function resizeCanvas() {
   canvas.height = Math.round(rect.height * ratio);
 
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.fillStyle = 'white';
-  ctx.fillRect(0, 0, rect.width, rect.height);
+ctx.clearRect(0, 0, rect.width, rect.height);
 
   if (old.width && old.height) {
     ctx.drawImage(old, 0, 0, old.width, old.height,
@@ -1098,31 +1127,50 @@ function resizeCanvas() {
 }
 
 function saveSnapshot() {
-  undoStack.push(canvas.toDataURL('image/png'));
+  undoStack.push({
+    image: canvas.toDataURL('image/png'),
+    background: currentBackground
+  });
+
   if (undoStack.length > 12) undoStack.shift();
   redoStack = [];
 }
 
-function restoreSnapshot(data) {
+function restoreSnapshot(snapshot) {
   const img = new Image();
+
   img.onload = () => {
     const rect = canvas.getBoundingClientRect();
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, rect.width, rect.height);
+
+    currentBackground = snapshot.background;
+    document.getElementById('canvasBackground').style.backgroundColor = currentBackground;
+
+    ctx.clearRect(0, 0, rect.width, rect.height);
     ctx.drawImage(img, 0, 0, rect.width, rect.height);
   };
-  img.src = data;
+
+  img.src = snapshot.image;
 }
 
 function undo() {
   if (!undoStack.length) return;
-  redoStack.push(canvas.toDataURL('image/png'));
+
+  redoStack.push({
+    image: canvas.toDataURL('image/png'),
+    background: currentBackground
+  });
+
   restoreSnapshot(undoStack.pop());
 }
 
 function redo() {
   if (!redoStack.length) return;
-  undoStack.push(canvas.toDataURL('image/png'));
+
+  undoStack.push({
+    image: canvas.toDataURL('image/png'),
+    background: currentBackground
+  });
+
   restoreSnapshot(redoStack.pop());
 }
 
@@ -1130,8 +1178,7 @@ function clearCanvas() {
   if (!confirm('Clear your whole drawing?')) return;
   saveSnapshot();
   const rect = canvas.getBoundingClientRect();
-  ctx.fillStyle = 'white';
-  ctx.fillRect(0, 0, rect.width, rect.height);
+ ctx.clearRect(0, 0, rect.width, rect.height);
 }
 
 function getPoint(e) {
@@ -1141,6 +1188,11 @@ function getPoint(e) {
 
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
+
+  if (currentTool === 'bucket') {
+    fillBackground();
+    return;
+  }
   canvas.setPointerCapture(e.pointerId);
   saveSnapshot();
   drawing = true;
@@ -1158,7 +1210,8 @@ canvas.addEventListener('pointermove', e => {
 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = currentTool === 'eraser' ? 'white' : currentColor;
+ ctx.globalCompositeOperation = currentTool === 'eraser' ? 'destination-out' : 'source-over';
+ctx.strokeStyle = currentColor;
 
   if (currentTool === 'marker') {
     ctx.globalAlpha = 0.35;
@@ -1184,6 +1237,7 @@ function stopDrawing() {
   drawing = false;
   ctx.globalAlpha = 1;
   ctx.closePath();
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 canvas.addEventListener('pointerup', stopDrawing);
@@ -1191,7 +1245,16 @@ canvas.addEventListener('pointercancel', stopDrawing);
 canvas.addEventListener('lostpointercapture', stopDrawing);
 
 async function saveDrawing() {
-  const image = canvas.toDataURL('image/png');
+  const savedCanvas = document.createElement('canvas');
+  savedCanvas.width = canvas.width;
+  savedCanvas.height = canvas.height;
+
+  const savedCtx = savedCanvas.getContext('2d');
+  savedCtx.fillStyle = currentBackground;
+  savedCtx.fillRect(0, 0, savedCanvas.width, savedCanvas.height);
+  savedCtx.drawImage(canvas, 0, 0);
+
+  const image = savedCanvas.toDataURL('image/png');
   const artwork = getArtistArtwork();
 
   const item = {
