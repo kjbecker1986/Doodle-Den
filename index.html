@@ -90,6 +90,14 @@ button {
   overflow: hidden;
 }
 
+/* Prevent iPad Safari from selecting the screen while drawing */
+#drawScreen,
+#drawScreen * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .drawHeader {
   background: white;
   padding: 8px;
