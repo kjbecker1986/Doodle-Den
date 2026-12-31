@@ -551,13 +551,17 @@ function chooseCategory(category) {
       margin-top:20px;
     ">
       ${pages.map(page => `
-        <div style="
-          background:white;
-          border-radius:12px;
-          padding:10px;
-          text-align:center;
-          border:2px solid #ddd;
-        ">
+      <div
+  onclick="openColoringPage('${page[0]}', 'space-adventures/${page[1]}')"
+  style="
+    background:white;
+    border-radius:12px;
+    padding:10px;
+    text-align:center;
+    border:2px solid #ddd;
+    cursor:pointer;
+  "
+>  
           <img
             src="space-adventures/${page[1]}"
             alt="${page[0]}"
@@ -568,6 +572,40 @@ function chooseCategory(category) {
       `).join('')}
     </div>
   `;
+}
+
+function openColoringPage(title, imagePath) {
+  const message = document.getElementById('coloringMessage');
+
+  message.innerHTML = `
+    <button onclick="chooseCategory('Space')">← Back to Space Adventures</button>
+
+    <h2>${title}</h2>
+
+    <div style="
+      background:white;
+      padding:15px;
+      border-radius:12px;
+      text-align:center;
+    ">
+      <img
+        src="${imagePath}"
+        alt="${title}"
+        style="
+          width:100%;
+          max-width:800px;
+          height:auto;
+          display:block;
+          margin:auto;
+        "
+      >
+    </div>
+
+    <p>Coloring tools coming next!</p>
+  `;
+
+  message.style.display = 'block';
+  message.scrollIntoView({ behavior: 'smooth' });
 }
 
 function importPicture() {
