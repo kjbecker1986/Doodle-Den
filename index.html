@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,20 +11,12 @@
 <style>
 * {
   box-sizing: border-box;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-body {
   margin: 0;
   font-family: system-ui, sans-serif;
   background: #fff4df;
   color: #38415c;
   text-align: center;
-}
-
+} 
 header { padding: 22px 12px 8px; }
 
 h1 {
@@ -229,6 +220,73 @@ button {
   z-index: 1;
   background: transparent;
 }
+
+/* Free Draw side-panel layout */
+.drawWorkspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+
+.drawControls {
+  width: 185px;
+  flex: 0 0 185px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.drawControls .toolbar {
+  padding: 5px;
+  gap: 4px;
+}
+
+.drawControls .tool {
+  padding: 8px 5px;
+  font-size: 13px;
+}
+
+.drawControls .colors {
+  gap: 6px;
+  padding: 8px 5px;
+}
+
+.drawControls .color {
+  width: 25px;
+  height: 25px;
+  min-width: 25px;
+}
+
+.drawControls .sizeRow {
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+}
+
+.drawControls #brushSize {
+  width: 100%;
+}
+
+.drawWorkspace .canvasArea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  position: relative;
+}
+
+#canvasBackground {
+  inset: 0;
+}
+
+#drawingCanvas {
+  width: 100%;
+  height: 100%;
+}
+
 </style>
 </head>
 
@@ -353,33 +411,41 @@ button {
     <button class="smallButton" onclick="saveDrawing()">💾 Save</button>
   </div>
 
-  <div class="toolbar">
-    <button class="tool active" data-tool="pencil" onclick="chooseTool('pencil')">✏️ Pencil</button>
-    <button class="tool" data-tool="marker" onclick="chooseTool('marker')">🖊️ Marker</button>
-    <button class="tool" data-tool="crayon" onclick="chooseTool('crayon')">🖍️ Crayon</button>
-    <button class="tool" data-tool="brush" onclick="chooseTool('brush')">🖌️ Paint</button>
-    <button class="tool" data-tool="eraser" onclick="chooseTool('eraser')">🧽 Eraser</button>
-    <button class="tool" data-tool="bucket" onclick="chooseTool('bucket')">🪣 Bucket</button>
-  </div>
+  <div class="drawWorkspace">
 
-  <div class="colors" id="colors"></div>
+  <div class="drawControls">
 
-  <div class="sizeRow">
-    <span>Brush size</span>
-    <input id="brushSize" type="range" min="2" max="45" value="8">
-    <span id="sizeValue">8</span>
-  </div>
+    <div class="toolbar">
+      <button class="tool active" data-tool="pencil" onclick="chooseTool('pencil')">✏️ Pencil</button>
+      <button class="tool" data-tool="marker" onclick="chooseTool('marker')">🖊️ Marker</button>
+      <button class="tool" data-tool="crayon" onclick="chooseTool('crayon')">🖍️ Crayon</button>
+      <button class="tool" data-tool="brush" onclick="chooseTool('brush')">🖌️ Paint</button>
+      <button class="tool" data-tool="eraser" onclick="chooseTool('eraser')">🧽 Eraser</button>
+      <button class="tool" data-tool="bucket" onclick="chooseTool('bucket')">🪣 Bucket</button>
+    </div>
 
-  <div class="toolbar">
-    <button class="tool" onclick="undo()">↶ Undo</button>
-    <button class="tool" onclick="redo()">↷ Redo</button>
-    <button class="tool" onclick="clearCanvas()">🗑️ Clear</button>
+    <div class="colors" id="colors"></div>
+
+    <div class="sizeRow">
+      <span>Size</span>
+      <input id="brushSize" type="range" min="2" max="45" value="8">
+      <span id="sizeValue">8</span>
+    </div>
+
+    <div class="toolbar">
+      <button class="tool" onclick="undo()">↶ Undo</button>
+      <button class="tool" onclick="redo()">↷ Redo</button>
+      <button class="tool" onclick="clearCanvas()">🗑️ Clear</button>
+    </div>
+
   </div>
 
   <div class="canvasArea">
     <div id="canvasBackground"></div>
     <canvas id="drawingCanvas"></canvas>
   </div>
+
+</div>
 
   <div class="footer">Made with imagination at Doodle Den! ✨</div>
 </section>
