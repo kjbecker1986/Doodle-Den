@@ -582,29 +582,184 @@ function openColoringPage(title, imagePath) {
 
     <h2>${title}</h2>
 
-    <div style="
-      background:white;
-      padding:15px;
-      border-radius:12px;
-      text-align:center;
-    ">
-      <img
-        src="${imagePath}"
-        alt="${title}"
-        style="
-          width:100%;
-          max-width:800px;
-          height:auto;
-          display:block;
-          margin:auto;
-        "
-      >
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin:15px 0;">
+      <button id="colorBrush">🖌️ Brush</button>
+      <button id="colorBucket">🪣 Bucket</button>
+      <button id="colorUndo">↶ Undo</button>
+      <button id="colorRedo">↷ Redo</button>
     </div>
 
-    <p>Coloring tools coming next!</p>
+    <div id="colorPalette" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px;">
+      ${['#ff0000','#ff8c00','#ffff00','#00aa00','#0088ff','#8000cc','#ff69b4','#000000','#8b4513','#ffffff'].map(color => `
+        <button data-color="${color}" style="
+          width:35px;
+          height:35px;
+          background:${color};
+          border:2px solid #777;
+          border-radius:50%;
+        "></button>
+      `).join('')}
+    </div>
+
+    <div style="background:white; padding:10px; border-radius:12px; text-align:center;">
+      <canvas id="coloringCanvas" style="
+        width:100%;
+        max-width:850px;
+        height:auto;
+        display:block;
+        margin:auto;
+        touch-action:none;
+      "></canvas>
+    </div>
+
+    <p>Choose a color, then draw or tap a section with the bucket!</p>
   `;
 
   message.style.display = 'block';
+
+  const canvas = document.getElementById('coloringCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const img = new Image();
+
+  let currentColor = '#ff0000';
+  let currentTool = 'brush';
+  let drawing = false;
+  let history = [];
+  let redoHistory = [];
+
+  function saveSnapshot() {
+    history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    if (history.length > 10) history.shift();
+    redoHistory = [];
+  }
+
+  img.onload = function() {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+    saveSnapshot();
+  };
+
+  img.src = imagePath;
+
+  document.getElementById('colorBrush').onclick = () => {
+    currentTool = 'brush';
+  };
+
+  document.getElementById('colorBucket').onclick = () => {
+    currentTool = 'bucket';
+  };
+
+  document.querySelectorAll('#colorPalette button').forEach(button => {
+    button.onclick = () => {
+      currentColor = button.dataset.color;
+    };
+  });
+
+  document.getElementById('colorUndo').onclick = () => {
+    if (history.length > 1) {
+      redoHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      history.pop();
+      ctx.putImageData(history[history.length - 1], 0, 0);
+    }
+  };
+
+  document.getElementById('colorRedo').onclick = () => {
+    if (redoHistory.length) {
+      const next = redoHistory.pop();
+      history.push(next);
+      ctx.putImageData(next, 0, 0);
+    }
+  };
+
+  function getPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: Math.floor((event.clientX - rect.left) * canvas.width / rect.width),
+      y: Math.floor((event.clientY - rect.top) * canvas.height / rect.height)
+    };
+  }
+
+  function bucketFill(x, y) {
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    const width = canvas.width;
+    const height = canvas.height;
+    const start = (y * width + x) * 4;
+
+    if (data[start] < 215 || data[start + 1] < 215 || data[start + 2] < 215) return;
+
+    const fill = [
+      parseInt(currentColor.slice(1, 3), 16),
+      parseInt(currentColor.slice(3, 5), 16),
+      parseInt(currentColor.slice(5, 7), 16)
+    ];
+
+    const stack = [[x, y]];
+    const visited = new Uint8Array(width * height);
+
+    while (stack.length) {
+      const [px, py] = stack.pop();
+      if (px < 0 || py < 0 || px >= width || py >= height) continue;
+
+      const pos = py * width + px;
+      if (visited[pos]) continue;
+      visited[pos] = 1;
+
+      const i = pos * 4;
+
+      if (data[i] < 215 || data[i + 1] < 215 || data[i + 2] < 215) continue;
+
+      data[i] = fill[0];
+      data[i + 1] = fill[1];
+      data[i + 2] = fill[2];
+      data[i + 3] = 255;
+
+      stack.push([px + 1, py]);
+      stack.push([px - 1, py]);
+      stack.push([px, py + 1]);
+      stack.push([px, py - 1]);
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  canvas.onpointerdown = event => {
+    event.preventDefault();
+    const pos = getPosition(event);
+
+    if (currentTool === 'bucket') {
+      saveSnapshot();
+      bucketFill(pos.x, pos.y);
+      return;
+    }
+
+    saveSnapshot();
+    drawing = true;
+    canvas.setPointerCapture(event.pointerId);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+    ctx.strokeStyle = currentColor;
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+  };
+
+  canvas.onpointermove = event => {
+    if (!drawing) return;
+    const pos = getPosition(event);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+  };
+
+  canvas.onpointerup = () => {
+    drawing = false;
+  };
+
+  canvas.onpointercancel = () => {
+    drawing = false;
+  };
+
   message.scrollIntoView({ behavior: 'smooth' });
 }
 
