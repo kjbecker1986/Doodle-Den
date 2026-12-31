@@ -578,43 +578,92 @@ function openColoringPage(title, imagePath) {
   const message = document.getElementById('coloringMessage');
 
   message.innerHTML = `
-    <button onclick="chooseCategory('Space')">← Back to Space Adventures</button>
+  <div style="
+    position:fixed;
+    inset:0;
+    z-index:9999;
+    background:#fff4df;
+    display:flex;
+    flex-direction:column;
+    padding:8px;
+    overflow:hidden;
+  ">
 
-    <h2>${title}</h2>
-
-    <div style="display:flex; flex-wrap:wrap; gap:8px; margin:15px 0;">
-      <button id="colorBrush">🖌️ Brush</button>
-      <button id="colorBucket">🪣 Bucket</button>
-      <button id="colorUndo">↶ Undo</button>
-      <button id="colorRedo">↷ Redo</button>
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+      <button onclick="chooseCategory('Space')">← Back</button>
+      <h2 style="margin:0;">${title}</h2>
     </div>
 
-    <div id="colorPalette" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px;">
-      ${['#ff0000','#ff8c00','#ffff00','#00aa00','#0088ff','#8000cc','#ff69b4','#000000','#8b4513','#ffffff'].map(color => `
-        <button data-color="${color}" style="
-          width:35px;
-          height:35px;
-          background:${color};
-          border:2px solid #777;
-          border-radius:50%;
-        "></button>
-      `).join('')}
+    <div style="
+      display:flex;
+      flex:1;
+      min-height:0;
+      gap:10px;
+    ">
+
+      <div style="
+        width:185px;
+        flex-shrink:0;
+        background:white;
+        border-radius:12px;
+        padding:10px;
+        display:flex;
+        flex-direction:column;
+        gap:12px;
+        overflow-y:auto;
+      ">
+
+        <button id="colorBrush">🖌️ Brush</button>
+        <button id="colorBucket">🪣 Bucket</button>
+        <button id="colorUndo">↶ Undo</button>
+        <button id="colorRedo">↷ Redo</button>
+
+        <h3 style="margin:5px 0;">Choose Color</h3>
+
+        <div id="colorPalette" style="
+          display:grid;
+          grid-template-columns:repeat(4, 1fr);
+          gap:8px;
+        ">
+          ${['#ff0000','#ff8c00','#ffff00','#00aa00','#0088ff','#8000cc','#ff69b4','#000000','#8b4513','#ffffff'].map(color => `
+            <button data-color="${color}" style="
+              width:32px;
+              height:32px;
+              background:${color};
+              border:2px solid #777;
+              border-radius:50%;
+            "></button>
+          `).join('')}
+        </div>
+
+      </div>
+
+      <div style="
+        flex:1;
+        min-width:0;
+        min-height:0;
+        background:white;
+        border-radius:12px;
+        padding:8px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        overflow:hidden;
+      ">
+        <canvas id="coloringCanvas" style="
+          max-width:100%;
+          max-height:100%;
+          width:auto;
+          height:auto;
+          display:block;
+          touch-action:none;
+        "></canvas>
+      </div>
+
     </div>
 
-    <div style="background:white; padding:10px; border-radius:12px; text-align:center;">
-      <canvas id="coloringCanvas" style="
-        width:100%;
-        max-width:850px;
-        height:auto;
-        display:block;
-        margin:auto;
-        touch-action:none;
-      "></canvas>
-    </div>
-
-    <p>Choose a color, then draw or tap a section with the bucket!</p>
-  `;
-
+  </div>
+`;
   message.style.display = 'block';
 
   const canvas = document.getElementById('coloringCanvas');
