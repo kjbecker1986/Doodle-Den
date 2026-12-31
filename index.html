@@ -1237,6 +1237,56 @@ function drawPaintBrushSegment(from, to, size) {
   ctx.restore();
 }
 
+function drawCrayonSegment(from, to, size) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.sqrt(dx * dx + dy * dy);
+
+  if (length < 0.5) return;
+
+  ctx.save();
+
+  // Main waxy crayon stroke
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = currentColor;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = size * 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+
+  // Small gaps and flecks create a waxy texture
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = '#ffffff';
+
+  const steps = Math.max(2, Math.floor(length / 5));
+
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = from.x + dx * t;
+    const y = from.y + dy * t;
+
+    for (let j = 0; j < 3; j++) {
+      const offsetX = (Math.random() - 0.5) * size * 1.2;
+      const offsetY = (Math.random() - 0.5) * size * 1.2;
+      const dotSize = Math.max(0.6, size * 0.07);
+
+      ctx.fillRect(
+        x + offsetX,
+        y + offsetY,
+        dotSize,
+        dotSize
+      );
+    }
+  }
+
+  ctx.restore();
+}
+
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
 
@@ -1261,6 +1311,8 @@ canvas.addEventListener('pointermove', e => {
 
   if (currentTool === 'brush') {
   drawPaintBrushSegment(lastPoint, point, size);
+} else if (currentTool === 'crayon') {
+  drawCrayonSegment(lastPoint, point, size);
 } else {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
