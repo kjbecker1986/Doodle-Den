@@ -513,10 +513,61 @@ function closeColoring() {
 
 function chooseCategory(category) {
   const message = document.getElementById('coloringMessage');
+
+  if (category !== 'Space') {
+    message.style.display = 'block';
+    message.innerHTML =
+      '<h2>' + category + ' Coloring Pages</h2>' +
+      '<p>Coming soon!</p>';
+    return;
+  }
+
+  const pages = [
+    ['Alien UFO', 'alien-ufo.png'],
+    ['Astronaut', 'astronaut.png'],
+    ['Dinosaur Astronaut', 'dinosaur-astronaut.png'],
+    ['Earth', 'earth.png'],
+    ['Full Solar System', 'full-solar-system.png'],
+    ['Launch Pad', 'launch-pad.png'],
+    ['Lunar Rover', 'lunar-rover.png'],
+    ['Robot Astronaut', 'robot-astronaut.png'],
+    ['Rocket', 'rocket.png'],
+    ['Solar System Orbits', 'solar-system-orbits.png'],
+    ['Sun and Planets', 'solar-system-sun-and-planets.png'],
+    ['Solar System', 'solar-system.png'],
+    ['Space Shuttle', 'space-shuttle.png']
+  ];
+
   message.style.display = 'block';
-  message.innerHTML =
-    '<h2>' + category + ' Coloring Pages</h2>' +
-    '<p>Awesome! We will add coloring pages here next!</p>';
+
+  message.innerHTML = `
+    <h2>🚀 Space Adventures</h2>
+    <p>Choose a picture to color!</p>
+
+    <div style="
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+      gap:15px;
+      margin-top:20px;
+    ">
+      ${pages.map(page => `
+        <div style="
+          background:white;
+          border-radius:12px;
+          padding:10px;
+          text-align:center;
+          border:2px solid #ddd;
+        ">
+          <img
+            src="space-adventures/${page[1]}"
+            alt="${page[0]}"
+            style="width:100%; height:150px; object-fit:contain;"
+          >
+          <p style="font-weight:bold;">${page[0]}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
 }
 
 function importPicture() {
