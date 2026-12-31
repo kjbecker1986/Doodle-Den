@@ -94,6 +94,8 @@ button {
   z-index: 10;
   flex-direction: column;
   overflow: hidden;
+  padding: 8px;
+  box-sizing: border-box;
 }
 
 /* Prevent iPad Safari from selecting the screen while drawing */
@@ -127,12 +129,13 @@ button {
 
 .toolbar {
   background: white;
-  padding: 8px;
+  padding: 5px;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 5px;
 }
 
 .tool {
