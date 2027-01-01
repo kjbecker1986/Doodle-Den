@@ -617,6 +617,7 @@ function openColoringPage(title, imagePath) {
         <button id="colorBucket">🪣 Bucket</button>
         <button id="colorUndo">↶ Undo</button>
         <button id="colorRedo">↷ Redo</button>
+        <button id="colorSave">💾 Save Artwork</button>
 
         <h3 style="margin:5px 0;">Choose Color</h3>
 
@@ -719,6 +720,25 @@ function openColoringPage(title, imagePath) {
       ctx.putImageData(next, 0, 0);
     }
   };
+  document.getElementById('colorSave').onclick = () => {
+  const savedImage = canvas.toDataURL('image/png');
+  const artwork = getArtistArtwork();
+
+  const item = {
+    id: Date.now(),
+    title: title,
+    image: savedImage
+  };
+
+  artwork.unshift(item);
+
+  try {
+    saveArtistArtwork(artwork);
+    alert(title + ' saved to Artist ' + activeProfile + "'s gallery!");
+  } catch (error) {
+    alert('Unable to save. Please delete some older artwork and try again.');
+  }
+};
 
   function getPosition(event) {
     const rect = canvas.getBoundingClientRect();
