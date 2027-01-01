@@ -671,6 +671,17 @@ function openColoringPage(title, imagePath) {
   const img = new Image();
 
   let currentColor = '#ff0000';
+  function updateColorSelection() {
+  document.querySelectorAll('#colorPalette button').forEach(button => {
+    const selected = button.dataset.color === currentColor;
+
+    button.style.border = selected ? '4px solid #222' : '2px solid #777';
+    button.style.transform = selected ? 'scale(1.15)' : 'scale(1)';
+    button.innerHTML = selected ? '✓' : '';
+    button.style.color = selected ? '#fff' : '';
+    button.style.textShadow = selected ? '1px 1px 2px #000' : '';
+  });
+}
   let currentTool = 'brush';
   let drawing = false;
   let history = [];
@@ -691,19 +702,40 @@ function openColoringPage(title, imagePath) {
 
   img.src = imagePath;
 
-  document.getElementById('colorBrush').onclick = () => {
-    currentTool = 'brush';
-  };
+  function updateToolSelection() {
+  document.getElementById('colorBrush').style.background =
+    currentTool === 'brush' ? '#d8c8ff' : '#ffffff';
 
-  document.getElementById('colorBucket').onclick = () => {
-    currentTool = 'bucket';
-  };
+  document.getElementById('colorBucket').style.background =
+    currentTool === 'bucket' ? '#d8c8ff' : '#ffffff';
+
+  document.getElementById('colorBrush').style.border =
+    currentTool === 'brush' ? '3px solid #7655bd' : '2px solid #ccc';
+
+  document.getElementById('colorBucket').style.border =
+    currentTool === 'bucket' ? '3px solid #7655bd' : '2px solid #ccc';
+}
+
+document.getElementById('colorBrush').onclick = () => {
+  currentTool = 'brush';
+  updateToolSelection();
+};
+
+document.getElementById('colorBucket').onclick = () => {
+  currentTool = 'bucket';
+  updateToolSelection();
+};
+
+updateToolSelection();
 
   document.querySelectorAll('#colorPalette button').forEach(button => {
-    button.onclick = () => {
-      currentColor = button.dataset.color;
-    };
-  });
+  button.onclick = () => {
+    currentColor = button.dataset.color;
+    updateColorSelection();
+  };
+});
+
+updateColorSelection();
 
   document.getElementById('colorUndo').onclick = () => {
     if (history.length > 1) {
