@@ -613,8 +613,22 @@ function openColoringPage(title, imagePath) {
         overflow-y:auto;
       ">
 
-        <button id="colorBrush">🖌️ Brush</button>
-        <button id="colorBucket">🪣 Bucket</button>
+        <button id="colorPencil" class="colorTool">✏️ Pencil</button>
+<button id="colorMarker" class="colorTool">🖊️ Marker</button>
+<button id="colorCrayon" class="colorTool">🖍️ Crayon</button>
+<button id="colorBrush" class="colorTool">🖌️ Paint</button>
+<button id="colorEraser" class="colorTool">🧽 Eraser</button>
+<button id="colorBucket" class="colorTool">🪣 Bucket</button>
+
+<h3 style="margin:5px 0;">Brush Size</h3>
+<input
+  id="colorBrushSize"
+  type="range"
+  min="2"
+  max="45"
+  value="8"
+>
+<span id="colorSizeValue">8</span>
         <button id="colorUndo">↶ Undo</button>
         <button id="colorRedo">↷ Redo</button>
         <button id="colorSave">💾 Save Artwork</button>
@@ -682,7 +696,8 @@ function openColoringPage(title, imagePath) {
     button.style.textShadow = selected ? '1px 1px 2px #000' : '';
   });
 }
-  let currentTool = 'brush';
+ let currentTool = 'pencil';
+let brushSize = 8;
   let drawing = false;
   let history = [];
   let redoHistory = [];
@@ -702,30 +717,62 @@ function openColoringPage(title, imagePath) {
 
   img.src = imagePath;
 
-  function updateToolSelection() {
-  document.getElementById('colorBrush').style.background =
-    currentTool === 'brush' ? '#d8c8ff' : '#ffffff';
+  
 
-  document.getElementById('colorBucket').style.background =
-    currentTool === 'bucket' ? '#d8c8ff' : '#ffffff';
+document.getElementById('colorPencil').onclick = () => {
+  currentTool = 'pencil';
+  updateToolSelection();
+};
 
-  document.getElementById('colorBrush').style.border =
-    currentTool === 'brush' ? '3px solid #7655bd' : '2px solid #ccc';
+document.getElementById('colorMarker').onclick = () => {
+  currentTool = 'marker';
+  updateToolSelection();
+};
 
-  document.getElementById('colorBucket').style.border =
-    currentTool === 'bucket' ? '3px solid #7655bd' : '2px solid #ccc';
-}
+document.getElementById('colorCrayon').onclick = () => {
+  currentTool = 'crayon';
+  updateToolSelection();
+};
 
 document.getElementById('colorBrush').onclick = () => {
   currentTool = 'brush';
   updateToolSelection();
 };
 
+document.getElementById('colorEraser').onclick = () => {
+  currentTool = 'eraser';
+  updateToolSelection();
+};
+
+document.getElementById('colorBrushSize').oninput = event => {
+  brushSize = Number(event.target.value);
+  document.getElementById('colorSizeValue').textContent = brushSize;
+};
+
 document.getElementById('colorBucket').onclick = () => {
   currentTool = 'bucket';
   updateToolSelection();
 };
+function updateToolSelection() {
+  const colorTools = [
+    ['colorPencil', 'pencil'],
+    ['colorMarker', 'marker'],
+    ['colorCrayon', 'crayon'],
+    ['colorBrush', 'brush'],
+    ['colorEraser', 'eraser'],
+    ['colorBucket', 'bucket']
+  ];
 
+  colorTools.forEach(([id, tool]) => {
+    const button = document.getElementById(id);
+    const selected = currentTool === tool;
+
+    button.style.background = selected ? '#d8c8ff' : '#ffffff';
+    button.style.border = selected
+      ? '3px solid #7655bd'
+      : '2px solid #ccc';
+  });
+}
 updateToolSelection();
 
   document.querySelectorAll('#colorPalette button').forEach(button => {
@@ -837,41 +884,243 @@ updateColorSelection();
   ctx.putImageData(imageData, 0, 0);
 }
 
-  canvas.onpointerdown = event => {
-    event.preventDefault();
-    const pos = getPosition(event);
+  let lastPoint = null;
 
-    if (currentTool === 'bucket') {
-      saveSnapshot();
-      bucketFill(pos.x, pos.y);
-      return;
-    }
+const eraserMask = document.createElement('canvas');
+const eraserRestore = document.createElement('canvas');
+const eraserMaskCtx = eraserMask.getContext('2d');
+const eraserRestoreCtx = eraserRestore.getContext('2d');
 
-    saveSnapshot();
-    drawing = true;
-    canvas.setPointerCapture(event.pointerId);
+function drawPaintColorSegment(from, to, size) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.sqrt(dx * dx + dy * dy);
+
+  if (length < 0.5) return;
+
+  const normalX = -dy / length;
+  const normalY = dx / length;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = currentColor;
+
+  ctx.globalAlpha = 0.78;
+  ctx.lineWidth = size * 2.2;
+  ctx.shadowColor = currentColor;
+  ctx.shadowBlur = Math.min(size * 0.45, 8);
+
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 0.22;
+  ctx.lineWidth = Math.max(1, size * 0.12);
+
+  for (let i = -2; i <= 2; i++) {
+    const offset = i * size * 0.28;
+
     ctx.beginPath();
-    ctx.moveTo(pos.x, pos.y);
-    ctx.strokeStyle = currentColor;
-    ctx.lineWidth = 12;
+    ctx.moveTo(
+      from.x + normalX * offset,
+      from.y + normalY * offset
+    );
+    ctx.lineTo(
+      to.x + normalX * offset,
+      to.y + normalY * offset
+    );
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawCrayonColorSegment(from, to, size) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.sqrt(dx * dx + dy * dy);
+
+  if (length < 0.5) return;
+
+  ctx.save();
+  ctx.strokeStyle = currentColor;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = size * 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = '#ffffff';
+
+  const steps = Math.max(2, Math.floor(length / 5));
+
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = from.x + dx * t;
+    const y = from.y + dy * t;
+
+    for (let j = 0; j < 3; j++) {
+      const offsetX = (Math.random() - 0.5) * size * 1.2;
+      const offsetY = (Math.random() - 0.5) * size * 1.2;
+
+      ctx.fillRect(
+        x + offsetX,
+        y + offsetY,
+        Math.max(0.6, size * 0.07),
+        Math.max(0.6, size * 0.07)
+      );
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawColoringSegment(from, to) {
+  const size = brushSize;
+
+  if (currentTool === 'brush') {
+    drawPaintColorSegment(from, to, size);
+  } else if (currentTool === 'crayon') {
+    drawCrayonColorSegment(from, to, size);
+  } else {
+    ctx.save();
+
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-  };
+    ctx.strokeStyle = currentColor;
+    ctx.globalCompositeOperation = 'source-over';
 
-  canvas.onpointermove = event => {
-    if (!drawing) return;
-    const pos = getPosition(event);
-    ctx.lineTo(pos.x, pos.y);
+    if (currentTool === 'marker') {
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = size * 2.5;
+    } else {
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = size;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
     ctx.stroke();
-  };
 
-  canvas.onpointerup = () => {
-    drawing = false;
-  };
+    ctx.restore();
+  }
+}
 
-  canvas.onpointercancel = () => {
-    drawing = false;
-  };
+function eraseColoringSegment(from, to, size) {
+  const radius = size;
+
+  const left = Math.max(
+    0, Math.floor(Math.min(from.x, to.x) - radius - 2)
+  );
+  const top = Math.max(
+    0, Math.floor(Math.min(from.y, to.y) - radius - 2)
+  );
+
+  const right = Math.min(
+    canvas.width, Math.ceil(Math.max(from.x, to.x) + radius + 2)
+  );
+  const bottom = Math.min(
+    canvas.height, Math.ceil(Math.max(from.y, to.y) + radius + 2)
+  );
+
+  const width = Math.max(1, right - left);
+  const height = Math.max(1, bottom - top);
+
+  eraserMask.width = width;
+  eraserMask.height = height;
+  eraserRestore.width = width;
+  eraserRestore.height = height;
+
+  eraserMaskCtx.lineCap = 'round';
+  eraserMaskCtx.lineJoin = 'round';
+  eraserMaskCtx.strokeStyle = '#ffffff';
+  eraserMaskCtx.lineWidth = radius * 2;
+
+  eraserMaskCtx.beginPath();
+
+  const startX = from.x - left;
+  const startY = from.y - top;
+  const endX = to.x - left;
+  const endY = to.y - top;
+
+  if (Math.hypot(endX - startX, endY - startY) < 0.5) {
+    eraserMaskCtx.arc(startX, startY, radius, 0, Math.PI * 2);
+    eraserMaskCtx.fillStyle = '#ffffff';
+    eraserMaskCtx.fill();
+  } else {
+    eraserMaskCtx.moveTo(startX, startY);
+    eraserMaskCtx.lineTo(endX, endY);
+    eraserMaskCtx.stroke();
+  }
+
+  eraserRestoreCtx.drawImage(
+    img, left, top, width, height, 0, 0, width, height
+  );
+
+  eraserRestoreCtx.globalCompositeOperation = 'destination-in';
+  eraserRestoreCtx.drawImage(eraserMask, 0, 0);
+  eraserRestoreCtx.globalCompositeOperation = 'source-over';
+
+  ctx.drawImage(eraserRestore, left, top);
+}
+
+canvas.onpointerdown = event => {
+  event.preventDefault();
+
+  const pos = getPosition(event);
+
+  if (currentTool === 'bucket') {
+    saveSnapshot();
+    bucketFill(pos.x, pos.y);
+    return;
+  }
+
+  saveSnapshot();
+  drawing = true;
+  lastPoint = pos;
+
+  canvas.setPointerCapture(event.pointerId);
+
+  if (currentTool === 'eraser') {
+    eraseColoringSegment(pos, pos, brushSize);
+  }
+};
+
+canvas.onpointermove = event => {
+  if (!drawing) return;
+
+  event.preventDefault();
+
+  const pos = getPosition(event);
+
+  if (currentTool === 'eraser') {
+    eraseColoringSegment(lastPoint, pos, brushSize);
+  } else {
+    drawColoringSegment(lastPoint, pos);
+  }
+
+  lastPoint = pos;
+};
+
+canvas.onpointerup = () => {
+  drawing = false;
+  lastPoint = null;
+};
+
+canvas.onpointercancel = () => {
+  drawing = false;
+  lastPoint = null;
+};
 
   message.scrollIntoView({ behavior: 'smooth' });
 }
